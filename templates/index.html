@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume AI Coach</title>
+    <style>
+        :root { --primary: #3B82F6; --bg: #F3F4F6; --text: #1F2937; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; background: var(--bg); margin: 0; padding: 20px; color: var(--text); }
+        .container { max-width: 1000px; margin: 0 auto; }
+        
+        /* HEADER */
+        header { text-align: center; margin-bottom: 40px; }
+        h1 { font-size: 32px; margin-bottom: 10px; color: #111; letter-spacing: -1px; }
+        .subtitle { color: #6B7280; font-size: 16px; line-height: 1.5; }
+        .demo-btn { background: #E0E7FF; color: #3730A3; border: none; padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 15px; transition: 0.2s; }
+        .demo-btn:hover { background: #C7D2FE; }
+
+        /* INPUT GRID */
+        .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .input-grid { grid-template-columns: 1fr; } }
+
+        .input-card { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; flex-direction: column; }
+        label { font-weight: bold; margin-bottom: 8px; display: block; color: #374151; font-size: 15px; }
+        .helper-text { font-size: 12px; color: #9CA3AF; margin-bottom: 12px; }
+        
+        textarea { width: 100%; height: 250px; padding: 16px; border: 1px solid #E5E7EB; border-radius: 12px; resize: vertical; font-size: 14px; line-height: 1.6; font-family: inherit; box-sizing: border-box; background: #FAFAFA; transition: 0.2s; }
+        textarea:focus { outline: 2px solid var(--primary); border-color: transparent; background: white; }
+        textarea::placeholder { color: #D1D5DB; }
+
+        /* ACTION BUTTON */
+        .action-area { text-align: center; margin: 30px 0; }
+        .analyze-btn { background: var(--primary); color: white; border: none; padding: 16px 40px; font-size: 18px; font-weight: bold; border-radius: 50px; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3); }
+        .analyze-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4); }
+        .analyze-btn:active { transform: scale(0.98); }
+
+        /* RESULTS */
+        #resultArea { display: none; animation: slideUp 0.5s ease; padding-bottom: 50px; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .result-card { background: white; padding: 25px; border-radius: 16px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-left: 5px solid var(--primary); }
+        .result-card h3 { margin: 0 0 15px 0; color: var(--primary); font-size: 18px; display: flex; align-items: center; gap: 8px; }
+        
+        .keyword-tag { display: inline-block; background: #EFF6FF; color: #1E40AF; padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; margin-right: 8px; margin-bottom: 8px; border: 1px solid #DBEAFE; }
+        
+        .improvement-box { background: #F9FAFB; padding: 15px; border-radius: 10px; margin-bottom: 12px; border: 1px solid #E5E7EB; }
+        .old-text { color: #9CA3AF; text-decoration: line-through; font-size: 13px; margin-bottom: 6px; }
+        .new-text { color: #111827; font-weight: 600; font-size: 15px; line-height: 1.5; }
+        .arrow { color: #6B7280; font-size: 12px; margin-bottom: 4px; display: block; font-weight: bold; }
+
+        .gap-box { background: #FFF7ED; border: 1px solid #FFEDD5; color: #9A3412; padding: 15px; border-radius: 10px; font-weight: 500; line-height: 1.6; }
+
+        .loader { display: none; text-align: center; color: #6B7280; font-weight: 500; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Resume AI Coach</h1>
+        <div class="subtitle">채용공고(JD)를 분석하여 합격 확률을 높여주는<br>맞춤형 이력서 키워드와 문장을 제안합니다.</div>
+        <button class="demo-btn" onclick="fillDemo()">✨ 예시 내용 넣기 (어떻게 작동하나요?)</button>
+    </header>
+
+    <div class="input-grid">
+        <div class="input-card">
+            <label>👤 내 이력서 (경력 위주)</label>
+            <div class="helper-text">현재 작성된 이력서의 '경력 기술' 또는 '프로젝트' 부분을 붙여넣으세요.</div>
+            <textarea id="resumeInput" placeholder="- 마케팅 팀에서 SNS 관리&#10;- 월간 보고서 작성&#10;- 고객 데이터 정리 및 엑셀 관리"></textarea>
+        </div>
+        <div class="input-card">
+            <label>💼 목표 채용 공고 (JD)</label>
+            <div class="helper-text">지원하려는 회사의 채용 공고(자격 요건, 우대 사항)를 붙여넣으세요.</div>
+            <textarea id="jobDescInput" placeholder="[자격 요건]&#10;- 데이터 기반의 퍼포먼스 마케팅 경험 3년 이상&#10;- GA4, SQL 활용 능력 보유자&#10;- 주도적으로 프로젝트를 리딩할 수 있는 분"></textarea>
+        </div>
+    </div>
+
+    <div class="action-area">
+        <button class="analyze-btn" onclick="optimize()">🚀 이력서 최적화 시작</button>
+    </div>
+
+    <div id="loader" class="loader">
+        AI 헤드헌터가 채용공고와 이력서를 분석 중입니다... 🧐<br>
+        (약 5~10초 소요)
+    </div>
+
+    <div id="resultArea">
+        <div class="result-card">
+            <h3>🔑 이 공고의 핵심 키워드</h3>
+            <div id="keywordList"></div>
+        </div>
+
+        <div class="result-card" style="border-left-color: #F97316;">
+            <h3>📊 합격 가능성 & 보완점</h3>
+            <div id="gapAnalysis" class="gap-box"></div>
+        </div>
+
+        <div class="result-card">
+            <h3>📝 추천 자기소개 (Summary)</h3>
+            <div id="aiSummary" style="line-height: 1.6;"></div>
+        </div>
+
+        <div class="result-card">
+            <h3>✨ 경력기술서 업그레이드 제안</h3>
+            <div style="font-size:13px; color:#666; margin-bottom:15px;">기존 문장을 JD 키워드를 포함한 '성과 중심' 문장으로 바꿨습니다.</div>
+            <div id="bulletList"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- RANDOM EXAMPLES DATA ---
+    const examples = [
+        {
+            label: "☕️ 서비스직 (Service)",
+            resume: "- 편의점 아르바이트 6개월 근무\n- 고객 응대 및 매장 청결 관리\n- 재고 조사 및 발주 업무 보조\n- 성실하게 근무하여 점장님께 칭찬 받음",
+            job: "[스타벅스 매장 관리직 모집]\n- 고객 서비스 마인드가 투철하신 분\n- 동료와 협업하여 매장 목표를 달성할 수 있는 분\n- 재고 관리 시스템 사용 경험자 우대\n- 문제 해결 능력 및 능동적인 업무 태도"
+        },
+        {
+            label: "💻 개발자 (Developer)",
+            resume: "- 컴퓨터공학 전공, 학점 3.5\n- 졸업 프로젝트로 쇼핑몰 웹사이트 제작 경험\n- Python, JavaScript 조금 다룰 줄 암\n- 동아리에서 팀장 맡아서 리더십 발휘함",
+            job: "[백엔드 개발자 신입 채용]\n- Python/Django 프레임워크 기반 서비스 운영 경험\n- REST API 설계 및 문서화 가능자\n- 주도적으로 코드를 개선하고 리팩토링할 수 있는 분\n- Git 협업 툴 능숙자"
+        },
+        {
+            label: "📈 마케팅 (Marketing)",
+            resume: "- 블로그 운영 경험 있음 (일 방문자 500명)\n- 인스타그램 카드뉴스 제작 가능\n- 엑셀 자격증 보유\n- 꼼꼼한 성격으로 자료 정리를 잘함",
+            job: "[퍼포먼스 마케터 채용]\n- 데이터 기반의 성과 분석 및 인사이트 도출 능력\n- SNS 광고 집행 및 ROAS 최적화 경험\n- 콘텐츠 기획부터 제작까지 가능한 분\n- 엑셀/스프레드시트 활용 상급자"
+        },
+        {
+            label: "💼 영업/기획 (Sales)",
+            resume: "- 교내 축제 기획팀에서 예산 관리함\n- 사람들과 대화하는 것을 좋아하고 친화력 좋음\n- ppt 만들기 잘함\n- 다양한 아르바이트 경험으로 눈치가 빠름",
+            job: "[B2B 기술 영업 담당자]\n- 클라이언트 니즈 파악 및 제안서 작성 능력\n- 원활한 커뮤니케이션 및 협상 스킬 보유자\n- 예산 관리 및 매출 목표 달성 경험\n- 주도적인 시장 분석 및 신규 거래처 발굴"
+        }
+    ];
+
+    async function optimize() {
+        const resume = document.getElementById('resumeInput').value;
+        const jobDesc = document.getElementById('jobDescInput').value;
+
+        if(!resume || !jobDesc) return alert("이력서와 채용공고 내용을 모두 입력해주세요!");
+
+        document.getElementById('loader').style.display = 'block';
+        document.getElementById('resultArea').style.display = 'none';
+
+        try {
+            const response = await fetch('/optimize', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ resume: resume, job_desc: jobDesc })
+            });
+            
+            const data = await response.json();
+            if(data.error) throw new Error(data.error);
+
+            // 1. Keywords
+            const keysHTML = data.keywords.map(k => `<span class="keyword-tag">#${k}</span>`).join('');
+            document.getElementById('keywordList').innerHTML = keysHTML;
+
+            // 2. Gap Analysis
+            document.getElementById('gapAnalysis').innerText = data.gap_analysis;
+
+            // 3. Summary
+            document.getElementById('aiSummary').innerText = data.summary;
+
+            // 4. Bullets
+            const bulletHTML = data.rewritten_points.map(p => `
+                <div class="improvement-box">
+                    <div class="old-text">${p.original}</div>
+                    <span class="arrow">⬇️ 최적화 제안 (Optimized)</span>
+                    <div class="new-text">"${p.improved}"</div>
+                </div>
+            `).join('');
+            document.getElementById('bulletList').innerHTML = bulletHTML;
+
+            document.getElementById('resultArea').style.display = 'block';
+
+        } catch(e) {
+            alert("오류가 발생했습니다: " + e.message);
+        } finally {
+            document.getElementById('loader').style.display = 'none';
+        }
+    }
+
+    // --- RANDOM DEMO GENERATOR ---
+    function fillDemo() {
+        // Pick a random example from the list
+        const randomIdx = Math.floor(Math.random() * examples.length);
+        const selected = examples[randomIdx];
+        
+        // Fill Inputs
+        const resumeInput = document.getElementById('resumeInput');
+        const jobInput = document.getElementById('jobDescInput');
+        
+        resumeInput.value = selected.resume;
+        jobInput.value = selected.job;
+        
+        // Flash animation to show it changed
+        resumeInput.style.backgroundColor = "#E0E7FF";
+        setTimeout(() => resumeInput.style.backgroundColor = "#FAFAFA", 300);
+        
+        // Optional: Change button text to show what loaded
+        document.querySelector('.demo-btn').innerText = `✨ 예시: ${selected.label} (클릭하면 변경)`;
+    }
+</script>
+
+</body>
+</html>
